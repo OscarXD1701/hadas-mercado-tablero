@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hadas · Compras por temporada</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="proveedores-cercanos.js" defer></script>
+  <script src="tablero.js" defer></script>
+  <script src="analisis-datos.js" defer></script>
+  <script src="analisis.js" defer></script>
+  <script src="historial.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell header-inner">
+      <a class="identity" href="#inicio"><span>Hadas<span class="brand-dot">.</span></span><small>COMPRAS POR<br>TEMPORADA</small></a>
+      <nav aria-label="Secciones">
+        <a href="#temporadas">Temporadas</a>
+        <a href="#analisis">Análisis</a>
+        <a href="#evidencia">Evidencia</a>
+        <a href="#historial">Historial</a>
+        <a href="#proveedores">Proveedores</a>
+      </nav>
+      <div class="demo"><span aria-hidden="true"></span> Consulta · 28 nov 2026</div>
+    </div>
+  </header>
+  <main class="shell" id="inicio">
+    <section class="hero" aria-labelledby="titulo">
+      <div class="hero-copy">
+        <p class="overline">MAYOREO PARA HADAS · COLIMA</p>
+        <h1 id="titulo">¿Qué comprar<br>para cada temporada?</h1>
+        <p>Compara piezas de proveedores afines y revisa qué evidencia respalda cada opción de compra.</p>
+      </div>
+      <figure class="hero-image">
+        <img src="fotos-proveedores/maalva-dalmata.jpg" alt="Collar de piedra natural Dálmata de MAALVA">
+        <figcaption><a href="https://www.maalva.mx/products/collar-piedra-natural-dalmata-c">Collar Dálmata · MAALVA, Colima</a></figcaption>
+      </figure>
+    </section>
+
+    <section id="temporadas" aria-labelledby="temporadas-titulo">
+      <div class="section-heading">
+        <h2 id="temporadas-titulo">Calendario de compra</h2>
+        <p>Selecciona una temporada</p>
+      </div>
+      <div id="calendario" class="season-grid" role="group" aria-label="Temporada"></div>
+      <div class="purchase-summary">
+        <div class="card idea">
+          <p id="temporada-label"></p>
+          <h3 id="recomendacion"></h3>
+          <p id="motivo"></p>
+        </div>
+        <div class="card stock">
+          <h3>Antes de pedir</h3>
+          <p id="pedido"></p>
+          <p class="status-note" id="cobertura-temporal"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="analisis" aria-labelledby="analisis-titulo">
+      <div class="section-heading">
+        <h2 id="analisis-titulo">Datos detrás de la compra</h2>
+        <p>Extracción de fuentes públicas</p>
+      </div>
+      <div id="analisis-contenido"></div>
+    </section>
+
+    <section id="evidencia" aria-labelledby="evidencia-titulo">
+      <div class="section-heading">
+        <h2 id="evidencia-titulo">Piezas y señales de compra</h2>
+        <p id="alcance"></p>
+      </div>
+      <div class="filterbar evidence-filters" role="group" aria-label="Filtros de piezas">
+        <label>Zona del proveedor
+          <select id="region">
+            <option value="">Todas las zonas</option>
+            <option value="colima" selected>Colima</option>
+            <option value="jalisco">Guadalajara, Jalisco</option>
+            <option value="other">Más opciones</option>
+          </select>
+        </label>
+        <label>Proveedor
+          <select id="proveedor"><option value="">Todos los proveedores</option></select>
+        </label>
+        <label>Tipo de pieza
+          <select id="pieza"><option value="">Todas las piezas</option></select>
+        </label>
+        <label>Evidencia
+          <select id="senal">
+            <option value="">Todas las señales</option>
+            <option value="catalog">Catálogo y precio</option>
+            <option value="season">Colección de temporada</option>
+            <option value="best">Lista de más vendidos</option>
+            <option value="volume">Unidades vendidas publicadas</option>
+          </select>
+        </label>
+      </div>
+
+      <p id="resultado" class="sr-only" role="status"></p>
+      <div class="evidence-layout">
+        <article class="card evidence-bars">
+          <h3>Evidencia disponible</h3>
+          <p>Fichas de esta selección por tipo de señal. Cada barra cuenta fichas.</p>
+          <div id="resumen-evidencia" class="ranking"></div>
+        </article>
+        <div id="productos" class="supplier-products"></div>
+      </div>
+    </section>
+
+    <section id="historial" aria-labelledby="historial-titulo">
+      <div class="section-heading">
+        <h2 id="historial-titulo">Historial por temporada</h2>
+        <p>Compara dos años</p>
+      </div>
+      <div class="filterbar" role="group" aria-label="Filtros del historial">
+        <label>Temporada
+          <select id="hist-temporada">
+            <option value="navidad">Navidad y fin de año</option>
+            <option value="febrero">San Valentín</option>
+            <option value="mayo">Día de las Madres</option>
+          </select>
+        </label>
+        <label>Primer año <select id="hist-anio-a"></select></label>
+        <label>Segundo año <select id="hist-anio-b"></select></label>
+      </div>
+      <p class="history-note">El año corresponde a la publicación o a la consulta de la ficha. Un ranking anual publicado en Navidad conserva su alcance anual.</p>
+      <p class="sr-only" id="hist-resultados" role="status"></p>
+      <div class="history-grid" id="hist-comparacion"></div>
+      <details class="card history-editor" id="hist-editor">
+        <summary>Agregar fichas o respaldar el historial</summary>
+        <p>Las fichas nuevas se guardan en este navegador. Exporta un respaldo para pasarlas a otra computadora.</p>
+        <form id="hist-form" class="history-form">
+          <label>Año de referencia <input name="year" type="number" min="1900" max="2100" required></label>
+          <label>Temporada
+            <select name="season">
+              <option value="navidad">Navidad y fin de año</option>
+              <option value="febrero">San Valentín</option>
+              <option value="mayo">Día de las Madres</option>
+            </select>
+          </label>
+          <label>Fecha de consulta <input name="observedOn" type="date" required></label>
+          <label>Proveedor <input name="supplier" maxlength="100" required></label>
+          <label>Producto <input name="name" maxlength="160" required></label>
+          <label>Tipo de evidencia
+            <select name="signal">
+              <option value="catalog">Catálogo y precio</option>
+              <option value="season">Colección de temporada</option>
+              <option value="best">Lista de más vendidos</option>
+              <option value="volume">Unidades vendidas publicadas</option>
+            </select>
+          </label>
+          <label class="history-span">Enlace a la evidencia <input name="url" type="url" maxlength="2000" placeholder="https://…" required></label>
+          <label>Enlace directo a la foto (opcional) <input name="photo" type="url" maxlength="2000" placeholder="https://…"></label>
+          <label class="history-span">Qué publicó el proveedor
+            <textarea name="evidence" rows="2" maxlength="400" placeholder="Incluye el periodo y el mercado si la fuente los indica." required></textarea>
+          </label>
+          <div class="history-actions">
+            <button class="action primary" type="submit">Guardar ficha</button>
+            <button class="action" id="hist-exportar" type="button">Exportar respaldo</button>
+            <button class="action" id="hist-importar" type="button">Importar respaldo</button>
+            <input id="hist-archivo" type="file" accept=".json,application/json" hidden>
+          </div>
+        </form>
+        <p class="history-status" id="hist-estado" role="status"></p>
+      </details>
+    </section>
+
+    <section id="proveedores" aria-labelledby="proveedores-titulo">
+      <div class="section-heading">
+        <h2 id="proveedores-titulo">Proveedores revisados</h2>
+        <p>Fuentes públicas y condiciones a confirmar para Colima</p>
+      </div>
+      <div id="directorio" class="catalogs"></div>
+    </section>
+    <footer>
+      <p>Muestra de fichas seleccionadas. Los precios y condiciones pueden cambiar.</p>
+      <p>Fotografías tomadas de las fichas de cada proveedor.</p>
+      <p>Para comparar ventas por temporada hace falta un periodo y un mercado declarados por el proveedor.</p>
+    </footer>
+  </main>
+</body>
+</html>
