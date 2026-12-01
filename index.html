@@ -6,8 +6,9 @@
   <title>Hadas · Compras por temporada</title>
   <link rel="stylesheet" href="estilo.css">
   <script src="proveedores-cercanos.js" defer></script>
-  <script src="tablero.js" defer></script>
   <script src="analisis-datos.js" defer></script>
+  <script src="conteos-publicos.js" defer></script>
+  <script src="tablero.js" defer></script>
   <script src="analisis.js" defer></script>
   <script src="historial.js" defer></script>
 </head>
@@ -17,12 +18,13 @@
       <a class="identity" href="#inicio"><span>Hadas<span class="brand-dot">.</span></span><small>COMPRAS POR<br>TEMPORADA</small></a>
       <nav aria-label="Secciones">
         <a href="#temporadas">Temporadas</a>
+        <a href="#movimiento">Movimiento</a>
         <a href="#analisis">Análisis</a>
         <a href="#evidencia">Evidencia</a>
         <a href="#historial">Historial</a>
         <a href="#proveedores">Proveedores</a>
       </nav>
-      <div class="demo"><span aria-hidden="true"></span> Consulta · 28 nov 2026</div>
+      <div class="demo"><span aria-hidden="true"></span> <span id="fecha-captura">Consulta · 28 nov 2026</span></div>
     </div>
   </header>
   <main class="shell" id="inicio">
@@ -58,10 +60,32 @@
       </div>
     </section>
 
+    <section id="movimiento" aria-labelledby="movimiento-titulo">
+      <div class="section-heading">
+        <h2 id="movimiento-titulo">Qué se mueve</h2>
+        <p id="movimiento-consulta"></p>
+      </div>
+      <p class="movement-note">El signo + indica un mínimo publicado. Estas fichas dejan abierto el periodo de ventas. La ocasión indica cuándo cotizar.</p>
+      <p class="movement-note"><a href="datos/referencias-hadas.json" download>Descargar referencias de compra en JSON</a></p>
+      <div class="filterbar movement-filters" role="group" aria-label="Filtros de movimiento">
+        <label>Tipo de pieza
+          <select id="movimiento-tipo"><option value="">Todas las piezas</option></select>
+        </label>
+        <label>Fuente
+          <select id="movimiento-fuente"><option value="">Todas las fuentes</option></select>
+        </label>
+        <label>Ocasión para cotizar
+          <select id="movimiento-ocasion"><option value="">Todas las ocasiones</option></select>
+        </label>
+      </div>
+      <p id="movimiento-resultado" class="movement-note" role="status"></p>
+      <div id="movimiento-fichas" class="movement-groups"></div>
+    </section>
+
     <section id="analisis" aria-labelledby="analisis-titulo">
       <div class="section-heading">
         <h2 id="analisis-titulo">Datos detrás de la compra</h2>
-        <p>Extracción de fuentes públicas</p>
+        <p>Precios y reportes de ventas</p>
       </div>
       <div id="analisis-contenido"></div>
     </section>
@@ -76,7 +100,8 @@
           <select id="region">
             <option value="">Todas las zonas</option>
             <option value="colima" selected>Colima</option>
-            <option value="jalisco">Guadalajara, Jalisco</option>
+            <option value="jalisco">Jalisco</option>
+            <option value="michoacan">Michoacán</option>
             <option value="other">Más opciones</option>
           </select>
         </label>
@@ -90,9 +115,15 @@
           <select id="senal">
             <option value="">Todas las señales</option>
             <option value="catalog">Catálogo y precio</option>
-            <option value="season">Colección de temporada</option>
+            <option value="season">Colección o etiqueta de temporada</option>
             <option value="best">Lista de más vendidos</option>
             <option value="volume">Unidades vendidas publicadas</option>
+          </select>
+        </label>
+        <label>Orden
+          <select id="orden">
+            <option value="">Orden del catálogo</option>
+            <option value="precio">Menor precio capturado</option>
           </select>
         </label>
       </div>
@@ -101,7 +132,7 @@
       <div class="evidence-layout">
         <article class="card evidence-bars">
           <h3>Evidencia disponible</h3>
-          <p>Fichas de esta selección por tipo de señal. Cada barra cuenta fichas.</p>
+          <p>Cada barra cuenta fichas. Una pieza puede tener varias señales.</p>
           <div id="resumen-evidencia" class="ranking"></div>
         </article>
         <div id="productos" class="supplier-products"></div>

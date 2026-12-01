@@ -1,9 +1,22 @@
 "use strict";
 
 const byId = id => document.getElementById(id);
+const report = window.analisisProveedores;
+const states = { Colima: "colima", Jalisco: "jalisco", "Michoacán": "michoacan" };
+const priceFormat = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+const captureDate = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: "America/Mexico_City" });
+const captured = (report?.publicaciones ?? []).filter(item => item.tipo === "precio_catalogo");
+const observed = new Map(captured.map(item => [item.id, item]));
+const discoveredSuppliers = Object.fromEntries(Object.entries(report?.proveedores ?? {})
+  .filter(([, source]) => source.descripcion)
+  .map(([key, source]) => [key, {
+    name: source.nombre, region: states[source.estado], location: source.ubicacion,
+    url: source.condiciones, description: source.descripcion, terms: source.compra,
+  }]));
 
 const suppliers = {
   ...nearbySuppliers,
+  ...discoveredSuppliers,
   aloha: {
     name: "Aloha Joyería", url: "https://aloha.com.mx/",
     description: "Joyería artesanal e insumos. Piedras naturales, perlas y chapa de oro.",
@@ -35,7 +48,7 @@ const seasons = {
   todas: {
     label: "Todas las temporadas", date: "Vista general",
     pick: "Compara opciones de compra por temporada",
-    reason: "Explora las piezas sugeridas para Navidad, San Valentín y Día de las Madres. El filtro de unidades vendidas muestra las cifras publicadas por el proveedor.",
+    reason: "Explora piezas para Navidad, San Valentín y Día de las Madres. En Movimiento puedes ver cifras publicadas por producto.",
     order: "Abre la ficha del proveedor para confirmar materiales, precio mayorista y entrega a Colima.",
   },
   navidad: {
@@ -58,10 +71,27 @@ const seasons = {
   },
 };
 
-const labels = { catalog: "Catálogo y precio", season: "Colección de temporada", best: "Lista de más vendidos", volume: "Unidades vendidas publicadas" };
+const labels = { catalog: "Catálogo y precio", season: "Colección o etiqueta de temporada", best: "Lista de más vendidos", volume: "Unidades vendidas publicadas" };
+
+const canonicalUrl = source => decodeURI(new URL(source).pathname);
+const discovered = captured.filter(item => item.senales?.length && suppliers[item.proveedor_id]).map(item => {
+  const listedSeasons = item.senales.map(signal => signal.temporada).filter(key => key);
+  const signals = [...new Set([...item.senales.map(signal => signal.tipo), "catalog"])];
+  const curated = nearbyProducts.find(product => product.supplier === item.proveedor_id
+    && canonicalUrl(product.url) === canonicalUrl(item.url));
+  return {
+    id: item.id, supplier: item.proveedor_id, name: item.producto, type: item.categoria, signals,
+    seasons: [...new Set([...listedSeasons, ...item.temporadas_sugeridas, ...(curated?.seasons ?? [])])], listedSeasons,
+    evidence: signals.includes("best") ? "El proveedor incluye esta pieza en su lista general. La lista deja abiertos el periodo y las unidades vendidas." : curated?.evidence,
+    sources: item.senales, photo: curated?.photo, remotePhoto: item.imagen, url: item.url, material: item.material ?? curated?.material,
+    availability: item.disponibilidad,
+  };
+});
+const discoveredPaths = new Set(discovered.map(item => item.supplier + canonicalUrl(item.url)));
 
 const products = [
-  ...nearbyProducts,
+  ...nearbyProducts.filter(item => !discoveredPaths.has(item.supplier + canonicalUrl(item.url))),
+  ...discovered,
   {
     id: "nh-bow", supplier: "nihao", type: "Collares", signal: "volume", seasons: ["navidad"],
     name: "Collar de cuentas con moño", material: "Cristal y acero titanio",
@@ -188,13 +218,13 @@ const localReasons = {
   mayo: "Compara el dije con inicial de MAALVA ($105), sus collares con perlas y las pulseras laminadas de ALTOR ($59).",
 };
 const regionalPicks = {
-  todas: "Compara la oferta de Guadalajara",
+  todas: "Compara la oferta de Jalisco",
   navidad: "Semanarios y pulseras con perla",
   febrero: "Arracadas de corazón y collares para pareja",
   mayo: "Collares Madre e Hija y pulseras con madreperla",
 };
 const regionalReasons = {
-  todas: "D’kei publica piezas con perla y chapa. Crisaluna ofrece pulseras con piedra, y Meztli trabaja piedra natural.",
+  todas: "Taibell publica una lista de más vendidos. D’kei etiqueta piezas para San Valentín y Día de las Madres.",
   navidad: "D’kei publica un semanario de 7 pulseras por $399. Crisaluna muestra opciones con hematita y perlas.",
   febrero: "D’kei publica arracadas con perla a $200 y un collar separable de corazón a $238.",
   mayo: "D’kei ofrece un juego de dos collares Madre e Hija por $240. Crisaluna muestra una pulsera con madreperla a $166.38 más IVA.",
@@ -203,6 +233,30 @@ const regionalReasons = {
 function supplierRegion(key) {
   return suppliers[key].region ?? "other";
 }
+
+const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const html = value => String(value).replace(/[&<>"']/g, char => entities[char]);
+
+function sourceLink(location, title) {
+  if (!location) return "";
+  const url = URL.parse(location);
+  if (url?.protocol !== "https:") return "";
+  return `<a href="${html(url.href)}">${title} <span aria-hidden="true">↗</span></a>`;
+}
+
+function shownPrice(item) {
+  const quote = observed.get(item.id);
+  if (!quote) return item.price;
+  const minimum = priceFormat.format(quote.precio);
+  if (quote.piezas > 1) {
+    return `MXN ${minimum} por paquete · ${priceFormat.format(quote.precio / quote.piezas)} por unidad`;
+  }
+  return quote.precio_maximo > quote.precio
+    ? `MXN ${minimum} a ${priceFormat.format(quote.precio_maximo)} según variante`
+    : `MXN ${minimum} en la ficha`;
+}
+
+const signalsFor = item => item.signals ?? [item.signal];
 
 function fillSelect(id, values, label) {
   for (const value of values) byId(id).add(new Option(label(value), value));
@@ -217,29 +271,42 @@ function renderCalendar() {
 
 function renderProducts(filtered) {
   if (!filtered.length) {
-    const noLocalVolume = byId("region").value === "colima" && byId("senal").value === "volume";
+    const noLocalVolume = byId("region").value && byId("region").value !== "other" && byId("senal").value === "volume";
     byId("productos").innerHTML = noLocalVolume
-      ? '<div class="card empty-evidence"><p>Los catálogos locales revisados publican precios. Para esta muestra falta una cifra de ventas publicada.</p><button class="action" type="button" data-show-all-regions>Ver cifras de otras zonas</button></div>'
+      ? '<div class="card empty-evidence"><p>Faltan cifras de ventas públicas para esta zona.</p><button class="action" type="button" data-show-all-regions>Ver cifras de otras zonas</button></div>'
       : '<p class="card empty-evidence">No hay fichas con esos filtros. Prueba otra selección.</p>';
     return;
   }
-  byId("productos").innerHTML = filtered.map(item => `
+  byId("productos").innerHTML = filtered.map(item => {
+    const supplier = suppliers[item.supplier];
+    const quote = observed.get(item.id);
+    const remotePhoto = item.remotePhoto && URL.parse(item.remotePhoto);
+    const photo = item.photo ? `fotos-proveedores/${item.photo}` : remotePhoto?.protocol === "https:" ? remotePhoto.href : "";
+    const price = shownPrice(item);
+    const seasonLabels = keys => keys.map(key => seasons[key].label).join(" / ");
+    const suggested = item.seasons.filter(key => !item.listedSeasons?.includes(key));
+    return `
     <article class="product source-product">
-      <figure><img src="fotos-proveedores/${item.photo}" alt="Foto de ${item.name}" loading="lazy"></figure>
+      ${photo ? `<figure><img src="${html(photo)}" alt="${html(item.name)}" loading="lazy" referrerpolicy="no-referrer"></figure>` : ""}
       <div>
-        <p class="product-source">${suppliers[item.supplier].name} · ${labels[item.signal]}</p>
-        <h3>${item.name}</h3>
-        ${suppliers[item.supplier].location ? `<p class="supplier-location">${suppliers[item.supplier].location}</p>` : ""}
-        <p>${item.material}</p>
-        <p class="proof">${item.evidence}</p>
-        ${activeSeason === "todas" ? `<p class="suggested-season">Para cotizar · ${item.seasons.map(key => seasons[key].label).join(" / ")}</p>` : ""}
-        ${item.price ? `<p class="proof card-price">${item.price}</p>` : ""}
+        <p class="product-source">${html(supplier.name)} · ${signalsFor(item).map(key => labels[key]).join(" · ")}</p>
+        <h3>${html(item.name)}</h3>
+        ${supplier.location ? `<p class="supplier-location">${html(supplier.location)}</p>` : ""}
+        ${item.material ? `<p>${html(item.material)}</p>` : ""}
+        ${item.evidence ? `<p class="proof">${html(item.evidence)}</p>` : ""}
+        ${item.listedSeasons?.length ? `<p class="suggested-season">Temporada publicada · ${seasonLabels(item.listedSeasons)}</p>` : ""}
+        ${suggested.length && (activeSeason === "todas" || item.signals) ? `<p class="suggested-season">Para cotizar · ${seasonLabels(suggested)}</p>` : ""}
+        ${price ? `<p class="proof card-price">${html(price)}</p>` : ""}
+        ${quote?.conservada ? `<p>Último dato verificado · ${captureDate.format(new Date(quote.ingesta_utc))}</p>` : ""}
+        ${item.availability ? `<p>${item.availability === "disponible" ? "Disponible en la captura" : "Agotado en la captura"}</p>` : ""}
         <div class="product-links">
-          <a href="${item.url}">Ver fuente <span aria-hidden="true">↗</span></a>
-          ${item.evidenceUrl ? `<a href="${item.evidenceUrl}">Ver listado <span aria-hidden="true">↗</span></a>` : ""}
+          ${sourceLink(item.url, "Ver ficha")}
+          ${sourceLink(item.evidenceUrl, "Ver listado")}
+          ${(item.sources ?? []).map(source => sourceLink(source.url, source.tipo === "best" ? "Ver más vendidos" : "Ver colección")).join("")}
         </div>
       </div>
-    </article>`).join("");
+    </article>`;
+  }).join("");
 }
 
 function render() {
@@ -249,31 +316,43 @@ function render() {
   const zoneLabel = byId("region").selectedOptions[0].textContent;
   const piece = byId("pieza").value;
   const signal = byId("senal").value;
+  const order = byId("orden").value;
   const filtered = products.filter(item => (activeSeason === "todas" || item.seasons.includes(activeSeason))
     && (!region || supplierRegion(item.supplier) === region)
     && (!supplier || item.supplier === supplier)
     && (!piece || item.type === piece)
-    && (!signal || item.signal === signal));
+    && (!signal || (signalsFor(item).includes(signal) && (signal !== "season" || !item.listedSeasons
+      || activeSeason === "todas" || item.listedSeasons.includes(activeSeason)))));
+  const priceValue = item => observed.get(item.id)?.precio ?? Infinity;
+  if (order === "precio") filtered.sort((a, b) => priceValue(a) - priceValue(b));
 
   for (const button of byId("calendario").children) {
     button.setAttribute("aria-pressed", String(button.dataset.season === activeSeason));
   }
   byId("temporada-label").textContent = season.label;
-  byId("recomendacion").textContent = region === "colima" ? localPicks[activeSeason] : region === "jalisco" ? regionalPicks[activeSeason] : season.pick;
-  byId("motivo").textContent = region === "colima" ? localReasons[activeSeason] : region === "jalisco" ? regionalReasons[activeSeason] : season.reason;
+  byId("recomendacion").textContent = region === "colima" ? localPicks[activeSeason] : region === "jalisco" ? regionalPicks[activeSeason] :
+    region === "michoacan" ? "Compara la oferta de Michoacán" : season.pick;
+  byId("motivo").textContent = region === "colima" ? localReasons[activeSeason] : region === "jalisco" ? regionalReasons[activeSeason] :
+    region === "michoacan" ? "Aceves publica piezas en plata. ML Joyas organiza su oferta en colecciones para las tres fechas." : season.reason;
   const purchaseNotes = {
     colima: "Compara el mínimo de MXN $1,000 de ALTOR con el mayoreo desde 8 piezas de MAALVA. Confirma existencias, precio final y recolección.",
     jalisco: "Confirma mínimo, IVA y costo de entrega a Colima antes de comparar los precios de las fichas.",
+    michoacan: "Pide precio de mayoreo y compara flete, disponibilidad y plazo de entrega a Colima.",
   };
   byId("pedido").textContent = purchaseNotes[region] ?? season.order;
-  byId("cobertura-temporal").textContent = "Ventas por semana de esta temporada · pendientes de confirmación";
+  const seasonIds = { navidad: "navidad", febrero: "san_valentin", mayo: "dia_de_las_madres" };
+  const sales = (report?.ventas_por_periodo ?? []).filter(period =>
+    activeSeason === "todas" || period.temporada === seasonIds[activeSeason]);
+  byId("cobertura-temporal").textContent = sales.length ? `${sales.length} periodos con reportes de ventas en Análisis`
+    : "Faltan reportes con unidades para esta temporada";
   const count = filtered.length;
   const scope = `${count} ${count === 1 ? "ficha" : "fichas"} · ${zoneLabel} · ${season.label}`;
   byId("alcance").textContent = scope;
   byId("resultado").textContent = scope;
 
   byId("resumen-evidencia").innerHTML = Object.entries(labels).map(([key, label]) => {
-    const total = filtered.filter(item => item.signal === key).length;
+    const total = filtered.filter(item => signalsFor(item).includes(key)
+      && (key !== "season" || !item.listedSeasons || activeSeason === "todas" || item.listedSeasons.includes(activeSeason))).length;
     return `<div class="proof-row"><div><span>${label}</span><strong>${total}</strong></div>
       <span class="track" aria-hidden="true"><span class="bar" style="width:${count ? 100 * total / count : 0}%"></span></span></div>`;
   }).join("");
@@ -285,9 +364,9 @@ function renderDirectory(region) {
   byId("directorio").innerHTML = Object.entries(suppliers)
     .filter(([key]) => !region || supplierRegion(key) === region)
     .map(([, supplier]) => `<article class="card">
-      ${supplier.location ? `<p class="supplier-location">${supplier.location}</p>` : ""}
-      <h3>${supplier.name}</h3><p>${supplier.description}</p><p>${supplier.terms}</p>
-      <a href="${supplier.url}">Ver proveedor <span aria-hidden="true">↗</span></a>
+      ${supplier.location ? `<p class="supplier-location">${html(supplier.location)}</p>` : ""}
+      <h3>${html(supplier.name)}</h3><p>${html(supplier.description)}</p><p>${html(supplier.terms)}</p>
+      ${sourceLink(supplier.url, "Ver proveedor")}
     </article>`).join("");
 }
 
@@ -316,11 +395,13 @@ byId("productos").addEventListener("click", event => {
   render();
   byId("region").focus();
 });
-for (const id of ["proveedor", "pieza", "senal"]) byId(id).addEventListener("change", render);
+for (const id of ["proveedor", "pieza", "senal", "orden"]) byId(id).addEventListener("change", render);
 byId("calendario").addEventListener("click", event => {
   const button = event.target.closest("[data-season]");
   if (!button) return;
   activeSeason = button.dataset.season;
   render();
 });
+if (report?.capturado_utc) byId("fecha-captura").textContent =
+  `Captura · ${captureDate.format(new Date(report.capturado_utc))}`;
 render();

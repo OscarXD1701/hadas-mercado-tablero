@@ -1,12 +1,13 @@
 # Hadas · Compras por temporada
 
-Tablero del proyecto escolar Trusted Data Lab. Reúne fichas, fotografías y precios públicos de proveedores. Los enlaces en cada ficha identifican su fuente.
+Tablero del proyecto escolar Trusted Data Lab. Reúne contadores públicos por pieza y precios de proveedores de Colima, Jalisco y Michoacán. Los enlaces identifican la fuente de cada ficha.
 
 ## Abrir el tablero
 
 1. Abre el [tablero público](https://oscarxd1701.github.io/hadas-mercado-tablero/) en tu navegador. Puedes compartir ese enlace con tus profesores. Abre sin cuenta ni instalación.
 2. Elige una temporada y usa los filtros de zona, proveedor y tipo de pieza.
-3. Consulta **Análisis** para ver la evidencia detrás de cada decisión y **Historial** para comparar años.
+3. Abre **Movimiento** para ver los conteos, su presentación y las opciones regionales de cotización.
+4. Consulta **Análisis** para comparar precios e **Historial** para revisar dos años.
 
 ## Abrir sin conexión
 
@@ -15,4 +16,4 @@ Tablero del proyecto escolar Trusted Data Lab. Reúne fichas, fotografías y pre
 
 El tablero guarda las fichas que agregues al historial en el navegador donde las creaste. Puedes moverlas a otro equipo con **Exportar respaldo** e **Importar respaldo**.
 
-Las fichas de catálogo muestran opciones para cotizar. Los rankings de ventas requieren un reporte de unidades, fechas y mercado.
+El signo + indica el mínimo publicado por ficha. Las ocasiones de **Movimiento** sirven para organizar cotizaciones. Los rankings estacionales requieren un reporte de unidades, fechas y mercado. [Referencias de compra en JSON](datos/referencias-hadas.json)
